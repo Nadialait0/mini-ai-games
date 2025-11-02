@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>🐹 Mémo Hamster – Levels 1–5</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23f4c28b'/%3E%3Ccircle cx='22' cy='24' r='7' fill='%23000'/%3E%3Ccircle cx='42' cy='24' r='7' fill='%23000'/%3E%3Ccircle cx='22' cy='22' r='2' fill='%23fff'/%3E%3Ccircle cx='42' cy='22' r='2' fill='%23fff'/%3E%3Ccircle cx='32' cy='36' r='2.5' fill='%23ff8aa0'/%3E%3Crect x='28' y='40' width='8' height='6' fill='%23fff'/%3E%3C/svg%3E">
+  <style>
+    :root{
+      --bg:#0f1220; --panel:#14182b; --card:#1a2040; --card-2:#232c55; --line:#2a3053; --text:#e8ebff; --muted:#9aa3c0;
+      --cell: 120px; /* ajusté en JS pour tenir dans l'écran */
+      --gap: 12px;   /* ajusté en JS selon viewport */
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;display:grid;place-items:center;padding:20px;background:
+      radial-gradient(1200px 800px at 10% 10%, #19203a, transparent),
+      radial-gradient(800px 1200px at 90% 90%, #12182e, transparent),var(--bg);
+      color:var(--text);font-family:Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif}
+    .wrap{width:min(96vw,980px)}
+    h1{margin:0 0 8px;font-size:28px}
+    .sub{color:var(--muted);margin-bottom:14px}
+
+    .top{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;margin-bottom:14px}
+    .hud{display:flex;gap:10px;flex-wrap:wrap}
+    .pill{background:linear-gradient(180deg,#1a2040,#14182b);border:1px solid var(--line);border-radius:999px;padding:8px 12px;font-weight:700;font-size:14px}
+
+    .btns{display:flex;gap:8px;align-items:center}
+    select{appearance:none;background:#1a2040;color:#e8ebff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-weight:700}
+    button{border:0;border-radius:12px;padding:10px 14px;font-weight:800;color:#fff;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.2)}
+    .primary{background:linear-gradient(180deg,#6f8df3,#5676ef)}
+    .alt{background:linear-gradient(180deg,#23d99a,#14c48a)}
+    .danger{background:linear-gradient(180deg,#ff7e7e,#ff6363)}
+    button:active{transform:translateY(1px)}
+
+    .board{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px; width:fit-content; max-width:100%; margin:0 auto} 
+    .grid{display:grid;grid-template-columns:repeat(4, var(--cell));gap:var(--gap);width:auto;margin:0 auto;justify-content:center}
+
+    .card{position:relative;width:var(--cell);height:var(--cell);border-radius:16px;border:1px solid var(--line);background:linear-gradient(180deg,var(--card),var(--card-2));
+      transform-style:preserve-3d;transition:transform .5s ease;box-shadow:0 10px 24px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.04)}
+    .card.flipped{transform:rotateY(180deg)}
+    .face{position:absolute;inset:0;display:grid;place-items:center;border-radius:16px;backface-visibility:hidden;font-size:42px}
+    .front{transform:rotateY(180deg);}
+    .back{font-size:26px;color:var(--muted)}
+    .back::before{content:'🐾';font-size:28px;opacity:.9}
+
+    .overlay{position:fixed;inset:0;display:none;place-items:center;background:rgba(5,8,18,.6);backdrop-filter:blur(4px)}
+    .overlay.show{display:grid}
+    .card2{background:rgba(20,24,43,.95);border:1px solid var(--line);border-radius:16px;padding:16px 18px;text-align:center;max-width:420px}
+    .title{font-weight:900;margin:0 0 6px}
+    .muted{color:var(--muted);margin:0 0 12px}
+
+    @media (max-width:560px){ .grid{gap:10px} .face{font-size:36px} }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>🐹 Mémo Hamster</h1>
+        <div class="sub">Retourne les cartes et trouve les paires (hamster et ses friandises).</div>
+        <div class="hud">
+          <div class="pill">Temps: <span id="time">00:00</span></div>
+          <div class="pill">Coups: <span id="moves">0</span></div>
+          <div class="pill">Paires: <span id="pairs">0/0</span></div>
+          <div class="pill">Coup d'œil: <span id="peeks">0</span></div>
+          <div class="pill">Meilleur temps: <span id="best">—</span></div>
+        </div>
+      </div>
+      <div class="btns">
+        <select id="level" title="Choisir un niveau">
+          <option value="level1">Niveau 1 (3×4)</option>
+          <option value="level2">Niveau 2 (4×4)</option>
+          <option value="level3">Niveau 3 (5×4)</option>
+          <option value="level4">Niveau 4 (6×5)</option>
+          <option value="level5">Niveau 5 (6×6)</option>
+        </select>
+        <button id="newBtn" class="primary">Rejouer</button>
+        <button id="peekBtn" class="alt" title="Voir furtivement">Coup d'œil</button>
+        <button id="resetBestBtn" class="danger" title="Effacer le meilleur temps">Réinitialiser</button>
+      </div>
+    </div>
+
+    <div class="board">
+      <div id="grid" class="grid" aria-label="plateau de cartes"></div>
+    </div>
+  </div>
+
+  <div id="win" class="overlay" role="dialog" aria-modal="true">
+    <div class="card2">
+      <p class="title">🎉 Bravo !</p>
+      <p class="muted">Tu as tout retrouvé en <b id="winTime">00:00</b> avec <b id="winMoves">0</b> coups.</p>
+      <div class="btns" style="justify-content:center">
+        <button id="againBtn" class="primary">Rejouer</button>
+        <button id="nextBtn" class="alt">Niveau suivant →</button>
+        <button id="closeBtn" class="danger">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function(){
+    'use strict';
+
+    // Sélecteurs
+    const grid = document.getElementById('grid');
+    const timeEl = document.getElementById('time');
+    const movesEl = document.getElementById('moves');
+    const pairsEl = document.getElementById('pairs');
+    const peeksEl = document.getElementById('peeks');
+    const bestEl = document.getElementById('best');
+    const newBtn = document.getElementById('newBtn');
+    const peekBtn = document.getElementById('peekBtn');
+    const resetBestBtn = document.getElementById('resetBestBtn');
+    const levelSel = document.getElementById('level');
+    const winOv = document.getElementById('win');
+    const winTime = document.getElementById('winTime');
+    const winMoves = document.getElementById('winMoves');
+    const againBtn = document.getElementById('againBtn');
+    const closeBtn = document.getElementById('closeBtn');
+    const nextBtn = document.getElementById('nextBtn');
+
+    // Niveaux 1–5 (peek limité + chrono au L5)
+    const LEVELS = {
+      level1: { cols:3, rows:4, peekMs:2200, peekMax:3, timeLimitSec:null },
+      level2: { cols:4, rows:4, peekMs:2000, peekMax:3, timeLimitSec:null },
+      level3: { cols:5, rows:4, peekMs:1500, peekMax:2, timeLimitSec:null },
+      level4: { cols:6, rows:5, peekMs:1200, peekMax:1, timeLimitSec:null },
+      level5: { cols:6, rows:6, peekMs:1000, peekMax:1, timeLimitSec:120 }
+    };
+    const LEVEL_ORDER = ['level1','level2','level3','level4','level5'];
+
+    // Pool d'icônes (hamster + friandises)
+    const ICON_POOL = ['🐹','🌻','🥜','🧀','🍓','🍎','🥕','🍪','🍌','🍇','🍉','🍒','🍑','🥝','🍍','🥥','🍊','🍋','🍈','🥨','🍩','🧁','🍰','🥯','🥟','🥠','🥮','🥔','🌽','🥦','🥬','🍄','🫘','🥜'];
+
+    // État
+    let deck = [];
+    let firstIndex = null, secondIndex = null;
+    let lock = false, matches = 0, moves = 0;
+    let startTs = 0, timer = null;
+    let cols = 4, rows = 4, pairs = 8, config = LEVELS.level3;
+    let peeksLeft = 0;
+
+    // Audio mignon (WebAudio)
+    let audioCtx = null;
+    function ensureAudio(){ if (!audioCtx) { const Ctx = window.AudioContext || window.webkitAudioContext; if (Ctx) audioCtx = new Ctx(); } }
+    function playChime(){ try{ ensureAudio(); if (!audioCtx) return; const now=audioCtx.currentTime; const o=audioCtx.createOscillator(), g=audioCtx.createGain(); o.type='triangle'; o.frequency.setValueAtTime(660,now); o.frequency.exponentialRampToValueAtTime(990,now+0.12); g.gain.setValueAtTime(0.0001,now); g.gain.linearRampToValueAtTime(0.25,now+0.02); g.gain.exponentialRampToValueAtTime(0.0001,now+0.18); o.connect(g).connect(audioCtx.destination); o.start(now); o.stop(now+0.2);}catch(_){}}
+
+    // Best time par niveau
+    const KEY = 'memoHamsterBestMs_v6';
+    function currentKey(){ return KEY + ':' + levelSel.value; }
+    function getBestMs(){ return Number(localStorage.getItem(currentKey()) || 0); }
+    function setBestMs(ms){ localStorage.setItem(currentKey(), String(ms)); }
+    function updateBestLabel(){ const bestMs = getBestMs(); bestEl.textContent = bestMs ? fmt(bestMs) : '—'; }
+    function updatePeeksLabel(){ peeksEl.textContent = String(peeksLeft); peekBtn.disabled = peeksLeft <= 0; peekBtn.title = peeksLeft>0 ? `Coup d'œil (${peeksLeft} restant${peeksLeft>1?'s':''})` : "Plus de coup d'œil"; }
+
+    // Utils
+    function fmt(ms){ const s=Math.max(0,Math.floor(ms/1000)), m=Math.floor(s/60), r=s%60; return String(m).padStart(2,'0')+':'+String(r).padStart(2,'0'); }
+    function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+    function pickIcons(n){ return shuffle([...ICON_POOL]).slice(0, n); }
+
+    // Ajuste les cases pour tenir dans la page
+    function fitGrid(){
+      const wrap = document.querySelector('.wrap');
+      const header = document.querySelector('.top');
+      const padding = 28; // board padding
+      const gap = (window.innerWidth<520 || window.innerHeight<720) ? 8 : 12;
+      document.documentElement.style.setProperty('--gap', gap+'px');
+      const availW = Math.min(wrap.clientWidth, window.innerWidth*0.96) - padding;
+      const headerH = header.getBoundingClientRect().height;
+      const availH = Math.max(220, window.innerHeight - headerH - 80) - padding;
+      const cellW = Math.floor((availW - gap*(cols-1)) / cols);
+      const cellH = Math.floor((availH - gap*(rows-1)) / rows);
+      const cell = Math.max(48, Math.min(cellW, cellH, 160));
+      document.documentElement.style.setProperty('--cell', cell+'px');
+      const gridW = cell*cols + gap*(cols-1);
+      grid.style.width = gridW+'px';
+    }
+
+    function buildDeck(){ const icons = pickIcons(pairs); deck = shuffle([...icons, ...icons]).map((icon, i)=>({ icon, flipped:false, matched:false, id:i })); }
+
+    function render(){
+      grid.innerHTML = '';
+      grid.style.gridTemplateColumns = `repeat(${cols}, var(--cell))`;
+      deck.forEach((c, idx)=>{
+        const btn = document.createElement('button');
+        btn.className = 'card'+(c.flipped?' flipped':'');
+        btn.setAttribute('aria-label','carte');
+        btn.dataset.index = idx;
+        btn.innerHTML = `
+          <div class="face back"></div>
+          <div class="face front">${c.icon}</div>
+        `;
+        btn.addEventListener('click', onCardClick, { passive: true });
+        grid.appendChild(btn);
+      });
+    }
+
+    function onCardClick(e){
+      const idx = Number(e.currentTarget.dataset.index);
+      const card = deck[idx];
+      if (lock || card.flipped || card.matched) return;
+      if (!startTs){ startTs = performance.now(); startTimer(); }
+      flip(idx, true);
+      if (firstIndex===null){ firstIndex = idx; return; }
+      if (secondIndex===null){ secondIndex = idx; moves++; movesEl.textContent = String(moves); checkPair(); }
+    }
+
+    function startTimer(){
+      stopTimer();
+      timer = setInterval(()=>{
+        const now = performance.now();
+        if (LEVELS[levelSel.value].timeLimitSec){
+          const left = (LEVELS[levelSel.value].timeLimitSec*1000) - (now - startTs);
+          timeEl.textContent = fmt(left);
+          if (left <= 0){ finish(false); }
+        } else {
+          timeEl.textContent = fmt(now - startTs);
+        }
+      }, 250);
+    }
+    function stopTimer(){ if (timer){ clearInterval(timer); timer = null; } }
+
+    function flip(idx, on){ deck[idx].flipped = on; const el = grid.children[idx]; if (el) el.classList.toggle('flipped', on); }
+
+    function checkPair(){
+      const a = deck[firstIndex], b = deck[secondIndex];
+      lock = true;
+      if (a.icon === b.icon){
+        a.matched = b.matched = true; matches++; pairsEl.textContent = `${matches}/${pairs}`;
+        playChime();
+        setTimeout(()=>{ lock=false; firstIndex=secondIndex=null; if (matches===pairs) finish(true); }, 300);
+      } else {
+        setTimeout(()=>{ flip(firstIndex,false); flip(secondIndex,false); lock=false; firstIndex=secondIndex=null; }, 650);
+      }
+    }
+
+    function finish(won){
+      stopTimer();
+      const elapsed = startTs ? (performance.now() - startTs) : 0;
+      const idx = LEVEL_ORDER.indexOf(levelSel.value);
+      const hasNext = idx >= 0 && idx < LEVEL_ORDER.length - 1;
+      nextBtn.style.display = hasNext ? 'inline-block' : 'none';
+
+      if (won){
+        winTime.textContent = fmt(elapsed);
+        winMoves.textContent = String(moves);
+        const bestMs = getBestMs(); if (!bestMs || elapsed < bestMs){ setBestMs(Math.floor(elapsed)); updateBestLabel(); }
+        winOv.querySelector('.title').textContent = '🎉 Bravo !';
+        winOv.querySelector('.muted').innerHTML = `Tu as tout retrouvé en <b id="winTime">${fmt(elapsed)}</b> avec <b id="winMoves">${moves}</b> coups.` + (hasNext ? '<br><small>Prêt·e pour le niveau suivant ?</small>' : '<br><small>Dernier niveau atteint 🎖️</small>');
+        winOv.classList.add('show');
+      } else {
+        nextBtn.style.display = 'none';
+        winOv.querySelector('.title').textContent = '⏳ Temps écoulé';
+        winOv.querySelector('.muted').innerHTML = `Tu étais à <b>${matches}/${pairs}</b> paires.`;
+        winOv.classList.add('show');
+      }
+    }
+
+    function goNextLevel(){
+      const idx = LEVEL_ORDER.indexOf(levelSel.value);
+      if (idx >= 0 && idx < LEVEL_ORDER.length - 1){
+        levelSel.value = LEVEL_ORDER[idx + 1];
+        winOv.classList.remove('show');
+        reset();
+      }
+    }
+
+    function reset(){
+      // Applique config
+      const cfg = LEVELS[levelSel.value];
+      config = cfg; cols = cfg.cols; rows = cfg.rows; pairs = (cols*rows)>>1;
+      stopTimer(); startTs=0; timeEl.textContent = cfg.timeLimitSec ? fmt(cfg.timeLimitSec*1000) : '00:00';
+      firstIndex=secondIndex=null; lock=false; matches=0; moves=0; movesEl.textContent='0'; pairsEl.textContent=`0/${pairs}`;
+      peeksLeft = cfg.peekMax; updatePeeksLabel(); updateBestLabel();
+      buildDeck(); render();
+      fitGrid();
+      // Aperçu initial (ne consomme pas le quota)
+      deck.forEach((_,i)=>flip(i,true));
+      setTimeout(()=> deck.forEach((_,i)=>{ if(!deck[i].matched) flip(i,false); }), cfg.peekMs);
+    }
+
+    function manualPeek(){
+      if (lock || peeksLeft <= 0) return;
+      peeksLeft--; updatePeeksLabel();
+      const prev = deck.map(c=>c.flipped);
+      deck.forEach((_,i)=>flip(i,true));
+      const ms = Math.max(600, Math.floor(config.peekMs*0.6));
+      setTimeout(()=> deck.forEach((_,i)=> flip(i, prev[i])), ms);
+    }
+
+    // UI events
+    newBtn.addEventListener('click', ()=>{ ensureAudio(); reset(); });
+    peekBtn.addEventListener('click', ()=>{ ensureAudio(); manualPeek(); });
+    resetBestBtn.addEventListener('click', ()=>{ localStorage.removeItem(currentKey()); updateBestLabel(); });
+    levelSel.addEventListener('change', ()=>{ reset(); });
+    againBtn.addEventListener('click', ()=>{ winOv.classList.remove('show'); reset(); });
+    nextBtn.addEventListener('click', ()=>{ goNextLevel(); });
+    closeBtn.addEventListener('click', ()=> winOv.classList.remove('show'));
+    window.addEventListener('resize', fitGrid);
+
+    // Init
+    levelSel.value = 'level3';
+    reset();
+  })();
+  </script>
+</body>
+</html>
